@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1b1c32">
+  <title>MAX — Calculator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Outfit, system-ui, sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      --page-bg: #1b1c32;
+      --glass-tint: rgba(34, 30, 49, 0.5);
+      --glass-border: rgba(255, 255, 255, 0.25);
+      --glass-hover: rgba(255, 255, 255, 0.15);
+      --toggle-selected: rgba(255, 220, 180, 0.3);
+      --button-tint: rgba(25, 27, 52, 0.46);
+      --button-border: rgba(255, 230, 205, 0.48);
+      --button-hover: rgba(255, 217, 176, 0.3);
+      --button-shadow: inset 0 1px 1px rgba(255, 246, 230, 0.48), inset 0 -2px 5px rgba(16, 14, 35, 0.3), 0 5px 16px rgba(14, 18, 36, 0.3);
+      --glass-text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+      --text: #ffffff;
+      --control-gap: 12px;
+      --key: clamp(48px, calc((100dvh - 300px) / 5), 60px);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100dvh;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 16px;
+      color: var(--text);
+      background-color: var(--page-bg);
+      background-image: linear-gradient(180deg, #56304f 0%, #a3475e 50%, #231a30 100%);
+      background-attachment: fixed;
+    }
+
+    button { font: inherit; }
+
+    .calculator {
+      overflow: hidden;
+      width: calc(4 * var(--key) + 68px);
+      margin-block: auto;
+      padding: 16px;
+      border: 0;
+      border-radius: 28px;
+      background: url("bg.jpg") center / cover no-repeat;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.35), inset 0 0 0 1px var(--glass-border), inset 0 1px 0 rgba(255, 255, 255, 0.055);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      min-height: 30px;
+      margin-bottom: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .brand-mark {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--text);
+    }
+
+    .mode-switch {
+      display: flex;
+      margin-left: auto;
+      gap: 3px;
+      padding: 2px 3px;
+      border: 1px solid var(--glass-border);
+      border-radius: 11px;
+      background: transparent;
+      backdrop-filter: blur(3px) saturate(105%) brightness(0.8);
+      -webkit-backdrop-filter: blur(3px) saturate(105%) brightness(0.8);
+    }
+
+    .mode-button {
+      min-width: 68px;
+      height: 27px;
+      padding: 0 10px;
+      border: 1px solid var(--button-border);
+      border-radius: 8px;
+      color: var(--text);
+      background: var(--button-tint);
+      box-shadow: var(--button-shadow);
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 500;
+      transition: background 140ms ease, border-color 140ms ease, box-shadow 140ms ease, transform 120ms ease;
+      text-shadow: var(--glass-text-shadow);
+      backdrop-filter: blur(7px) saturate(125%) brightness(1);
+      -webkit-backdrop-filter: blur(7px) saturate(125%) brightness(1);
+    }
+
+    .mode-button[aria-pressed="true"] {
+      color: var(--text);
+      background: var(--toggle-selected);
+    }
+
+    .display {
+      height: 140px;
+      min-height: 140px;
+      max-height: 140px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: stretch;
+      overflow: hidden;
+      padding: 16px;
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      background: var(--glass-tint);
+      box-shadow: none;
+      text-shadow: var(--glass-text-shadow);
+      backdrop-filter: blur(16px) saturate(100%) brightness(1);
+      -webkit-backdrop-filter: blur(16px) saturate(100%) brightness(1);
+      margin-bottom: var(--control-gap);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .expression {
+      width: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+      color: var(--text);
+      text-align: left;
+      white-space: nowrap;
+      scrollbar-width: none;
+      font-size: 32px;
+      line-height: 1.25;
+    }
+
+    .expression::-webkit-scrollbar, .result::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+
+    .result {
+      width: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+      color: var(--text);
+      text-align: right;
+      white-space: nowrap;
+      scrollbar-width: none;
+      font-size: 36px;
+      font-weight: 300;
+      letter-spacing: -0.055em;
+      line-height: 1.25;
+    }
+
+    .result.is-error {
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .keypad {
+      display: block;
+    }
+
+    .scientific .keypad {
+      display: flex;
+      flex-direction: column;
+      gap: var(--control-gap);
+    }
+
+    .keypad-group {
+      display: grid;
+      min-width: 0;
+      gap: var(--control-gap);
+    }
+
+    .number-pad {
+      grid-template-columns: repeat(4, var(--key));
+      grid-template-rows: repeat(5, auto);
+      align-items: center;
+      justify-items: center;
+    }
+
+    .scientific .number-pad {
+      grid-template-columns: repeat(4, var(--key));
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    .number-pad .key {
+      width: var(--key);
+      height: var(--key);
+      padding: 0;
+      border-radius: 50%;
+    }
+
+    .scientific .function-pad {
+      width: 100%;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-rows: repeat(2, auto);
+      gap: var(--control-gap);
+    }
+
+    .key {
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      line-height: 1;
+      padding: 0 4px;
+      border: 1px solid var(--button-border);
+      border-radius: 50%;
+      color: var(--text);
+      background: var(--button-tint);
+      box-shadow: var(--button-shadow);
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 140ms ease, border-color 140ms ease, box-shadow 140ms ease, transform 120ms ease;
+      font-size: clamp(12px, 2vw, 20px);
+      font-weight: 400;
+      text-shadow: var(--glass-text-shadow);
+      backdrop-filter: blur(7px) saturate(125%) brightness(1);
+      -webkit-backdrop-filter: blur(7px) saturate(125%) brightness(1);
+    }
+
+    .key:hover, .mode-button:hover:not([aria-pressed="true"]) {
+      background: var(--button-hover);
+      border-color: rgba(255, 242, 224, 0.72);
+    }
+
+    .key:active, .mode-button:active {
+      background: var(--button-hover);
+      transform: scale(0.96);
+    }
+    .key:focus-visible, .mode-button:focus-visible {
+      outline: 2px solid var(--glass-border);
+      outline-offset: 2px;
+    }
+
+    .scientific .function-pad .key {
+      height: 36px;
+      border-radius: 999px;
+      font-size: 13px;
+    }
+
+    .key.equals { font-weight: 600; }
+
+    @media (max-width: 390px) {
+      .calculator { border-radius: 24px; }
+    }
+
+    @media (max-height: 699.99px) {
+      .calculator.scientific {
+        --control-gap: 8px;
+        --key: clamp(48px, calc((100dvh - 306px) / 5), 60px);
+      }
+
+      .calculator.scientific .display {
+        height: 90px;
+        min-height: 90px;
+        max-height: 90px;
+        padding-block: 8px;
+      }
+
+      .calculator.scientific .expression { font-size: 24px; }
+      .calculator.scientific .result { font-size: 30px; }
+      .scientific .function-pad .key { height: 30px; }
+    }
+
+    @media (min-height: 700px) {
+      :root {
+        --key: clamp(44px, calc((100dvh - 420px) / 5), 60px);
+      }
+
+      .calculator.scientific {
+        --control-gap: 12px;
+        --key: clamp(44px, calc((100dvh - 420px) / 5), 60px);
+      }
+
+      .calculator.scientific .display {
+        height: 140px;
+        min-height: 140px;
+        max-height: 140px;
+      }
+
+      .scientific .function-pad .key { height: 36px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="calculator" id="calculator" aria-label="Calculator">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span> MAX</div>
+      <div class="mode-switch" role="group" aria-label="Calculator mode">
+        <button class="mode-button" type="button" data-mode="normal" aria-pressed="true">Normal</button>
+        <button class="mode-button" type="button" data-mode="scientific" aria-pressed="false">Scientific</button>
+      </div>
+    </header>
+
+    <section class="display" aria-label="Display" aria-live="polite">
+      <div class="expression" id="expression"></div>
+      <div class="result" id="result">0</div>
+    </section>
+
+    <section class="keypad" id="keypad" aria-label="Calculator keypad"></section>
+  </main>
+
+  <script>
+    (() => {
+      const calculator = document.querySelector("#calculator");
+      const keypad = document.querySelector("#keypad");
+      const expressionDisplay = document.querySelector("#expression");
+      const resultDisplay = document.querySelector("#result");
+      const numberLayout = [
+        ["AC", "±", "%", "÷"],
+        ["7", "8", "9", "×"],
+        ["4", "5", "6", "−"],
+        ["1", "2", "3", "+"],
+        ["0", ".", "⌫", "="]
+      ];
+      const scientificLayout = [
+        ["sin", "cos", "tan", "(", ")"],
+        ["ln", "log", "√", "xʸ", "π"]
+      ];
+
+      let mode = "normal";
+      let expression = "";
+      let completedExpression = "";
+      let justEvaluated = false;
+
+      function renderKeys() {
+        keypad.replaceChildren();
+        if (mode === "scientific") {
+          keypad.append(createKeypadGroup(scientificLayout, "function-pad"), createKeypadGroup(numberLayout, "number-pad"));
+        } else {
+          keypad.append(createKeypadGroup(numberLayout, "number-pad"));
+        }
+      }
+
+      function createKeypadGroup(rows, groupClass) {
+        const group = document.createElement("div");
+        group.className = `keypad-group ${groupClass}`;
+        for (const row of rows) {
+          for (const label of row) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "key";
+            button.textContent = label;
+            button.dataset.key = label;
+            button.setAttribute("aria-label", accessibleLabel(label));
+            if (label === "=") button.classList.add("equals");
+            group.append(button);
+          }
+        }
+        return group;
+      }
+
+      function accessibleLabel(label) {
+        return ({
+          "AC": "Clear", "⌫": "Delete last", "±": "Change sign", "÷": "Divide",
+          "×": "Multiply", "−": "Subtract", "+": "Add", "√": "Square root",
+          "xʸ": "Power", "=": "Equals"
+        })[label] || label;
+      }
+
+      function updateDisplay() {
+        expressionDisplay.textContent = (completedExpression || expression)
+          .replaceAll("÷", " ÷ ")
+          .replaceAll("×", " × ")
+          .replaceAll("-", "−")
+          .replaceAll("+", " + ")
+          .replaceAll("*", " × ")
+          .replaceAll("/", " ÷ ");
+
+        setResultText(!expression ? "0" : justEvaluated ? expression : "");
+        expressionDisplay.scrollLeft = expressionDisplay.scrollWidth;
+      }
+
+      function setResultText(text, isError = false) {
+        resultDisplay.classList.toggle("is-error", isError);
+        resultDisplay.textContent = text;
+        resultDisplay.style.removeProperty("font-size");
+        const baseFontSize = Number.parseFloat(getComputedStyle(resultDisplay).fontSize);
+        resultDisplay.style.fontSize = `${baseFontSize}px`;
+        if (!text) {
+          resultDisplay.scrollLeft = 0;
+          return;
+        }
+
+        const fitText = () => {
+          for (let size = baseFontSize; size >= 18; size--) {
+            resultDisplay.style.fontSize = `${size}px`;
+            if (resultDisplay.scrollWidth <= resultDisplay.clientWidth) return true;
+          }
+          return false;
+        };
+
+        if (!fitText() && !isError) {
+          const value = Number(text);
+          if (Number.isFinite(value)) {
+            for (let precision = 10; precision >= 0; precision--) {
+              resultDisplay.textContent = value.toExponential(precision);
+              if (fitText()) break;
+            }
+          }
+        }
+        resultDisplay.scrollLeft = 0;
+      }
+
+      function refitDisplayResult() {
+        if (resultDisplay.classList.contains("is-error")) setResultText("Math ERROR", true);
+        else updateDisplay();
+      }
+
+      function formatNumber(value) {
+        if (!Number.isFinite(value)) throw new Error("Result is not finite");
+        if (Object.is(value, -0)) value = 0;
+        return Number(value.toPrecision(12)).toString();
+      }
+
+      function tokenize(source) {
+        const tokens = [];
+        const pattern = /\s*(?:(\d*\.?\d+(?:e[+-]?\d+)?)|([a-zA-Z]+)|(.))/gy;
+        let position = 0;
+        while (position < source.length) {
+          pattern.lastIndex = position;
+          const match = pattern.exec(source);
+          if (!match) throw new Error("Invalid expression");
+          position = pattern.lastIndex;
+          if (match[1]) tokens.push({ type: "number", value: Number(match[1]) });
+          else if (match[2]) tokens.push({ type: "name", value: match[2].toLowerCase() });
+          else if ("+-*/%^()".includes(match[3])) tokens.push({ type: match[3], value: match[3] });
+          else throw new Error("Invalid character");
+        }
+        return tokens;
+      }
+
+      function calculate(source) {
+        const tokens = tokenize(source);
+        let index = 0;
+        const peek = () => tokens[index];
+        const take = (type) => {
+          if (peek()?.type !== type) return false;
+          index++;
+          return true;
+        };
+
+        function parseExpression() {
+          let value = parseTerm();
+          while (peek()?.type === "+" || peek()?.type === "-") {
+            const op = tokens[index++].type;
+            const right = parseTerm();
+            value = op === "+" ? value + right : value - right;
+          }
+          return value;
+        }
+
+        function parseTerm() {
+          let value = parseUnary();
+          while (true) {
+            const token = peek();
+            if (token?.type === "*" || token?.type === "/") {
+              index++;
+              const right = parseUnary();
+              if (token.type === "/" && right === 0) throw new Error("Cannot divide by zero");
+              value = token.type === "*" ? value * right : value / right;
+            } else if (token && startsPrimary(token)) {
+              value *= parseUnary();
+            } else break;
+          }
+          return value;
+        }
+
+        function startsPrimary(token) {
+          return token.type === "number" || token.type === "name" || token.type === "(";
+        }
+
+        function parseUnary() {
+          if (take("+")) return parseUnary();
+          if (take("-")) return -parseUnary();
+          return parsePower();
+        }
+
+        function parsePower() {
+          let value = parsePostfix(parsePrimary());
+          if (take("^")) value = Math.pow(value, parseUnary());
+          return value;
+        }
+
+        function parsePostfix(value) {
+          while (take("%")) value /= 100;
+          return value;
+        }
+
+        function parsePrimary() {
+          const token = tokens[index++];
+          if (!token) throw new Error("Incomplete expression");
+          if (token.type === "number") return token.value;
+          if (token.type === "(") {
+            const value = parseExpression();
+            if (!take(")")) throw new Error("Missing closing parenthesis");
+            return value;
+          }
+          if (token.type === "name") {
+            if (token.value === "pi") return Math.PI;
+            if (!take("(")) throw new Error("Function needs parentheses");
+            const argument = parseExpression();
+            if (!take(")")) throw new Error("Missing closing parenthesis");
+            return applyFunction(token.value, argument);
+          }
+          throw new Error("Incomplete expression");
+        }
+
+        const value = parseExpression();
+        if (index !== tokens.length) throw new Error("Unexpected input");
+        if (!Number.isFinite(value)) throw new Error("Result is not finite");
+        return value;
+      }
+
+      function applyFunction(name, value) {
+        const toRadians = (n) => n * Math.PI / 180;
+        const functions = {
+          sin: (n) => Math.sin(toRadians(n)),
+          cos: (n) => Math.cos(toRadians(n)),
+          tan: (n) => Math.tan(toRadians(n)),
+          sqrt: (n) => Math.sqrt(n),
+          ln: (n) => Math.log(n),
+          log: (n) => Math.log10(n)
+        };
+        if (!functions[name]) throw new Error("Unknown function");
+        const result = functions[name](value);
+        if (!Number.isFinite(result)) throw new Error("Result is not finite");
+        return result;
+      }
+
+      function insert(value) {
+        if (resultDisplay.classList.contains("is-error") && /^[0-9.]$/.test(value)) {
+          expression = "";
+          completedExpression = "";
+          justEvaluated = false;
+        }
+        if (justEvaluated && /[0-9.(a-zπe]/i.test(value)) expression = "";
+        justEvaluated = false;
+        completedExpression = "";
+        expression += value;
+        updateDisplay();
+      }
+
+      function runAction(key) {
+        if (key === "AC") {
+          expression = "";
+          completedExpression = "";
+          justEvaluated = false;
+          updateDisplay();
+        } else if (key === "⌫") {
+          expression = expression.slice(0, -1);
+          completedExpression = "";
+          justEvaluated = false;
+          updateDisplay();
+        } else if (key === "=") {
+          try {
+            const result = calculate(expression);
+            completedExpression = expression;
+            expression = formatNumber(result);
+            justEvaluated = true;
+            updateDisplay();
+          } catch {
+            setResultText("Math ERROR", true);
+          }
+        } else if (key === "±") {
+          completedExpression = "";
+          if (!expression) expression = "-";
+          else if (/^-?\d*\.?\d+$/.test(expression)) expression = String(-Number(expression));
+          else expression = `-(${expression})`;
+          justEvaluated = false;
+          updateDisplay();
+        } else if (key === "%") {
+          insert("%");
+        } else {
+          const inserts = {
+            "÷": "/", "×": "*", "−": "-", "√": "sqrt(",
+            "xʸ": "^", "π": "pi"
+          };
+          const functions = ["sin", "cos", "tan", "ln", "log"];
+          insert(inserts[key] || (functions.includes(key) ? `${key}(` : key));
+        }
+      }
+
+      document.querySelectorAll(".mode-button").forEach((button) => {
+        button.addEventListener("click", () => {
+          mode = button.dataset.mode;
+          calculator.classList.toggle("scientific", mode === "scientific");
+          document.querySelectorAll(".mode-button").forEach((item) => {
+            item.setAttribute("aria-pressed", String(item === button));
+          });
+          renderKeys();
+          refitDisplayResult();
+        });
+      });
+
+      keypad.addEventListener("click", (event) => {
+        const button = event.target.closest("button[data-key]");
+        if (button) runAction(button.dataset.key);
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+        const key = event.key;
+        const isDigit = /^[0-9.]$/.test(key);
+        const isOperator = ["+", "-", "*", "/", "%", "(", ")", "^"].includes(key);
+        if (!isDigit && !isOperator && !["Enter", "=", "Backspace", "Escape", "Delete"].includes(key)) return;
+        event.preventDefault();
+        if (isDigit) insert(key);
+        else if (key === "Enter" || key === "=") runAction("=");
+        else if (key === "Backspace") runAction("⌫");
+        else if (key === "Escape" || key === "Delete") runAction("AC");
+        else insert(key);
+      });
+
+      window.addEventListener("resize", refitDisplayResult);
+
+      renderKeys();
+      updateDisplay();
+      document.fonts.ready.then(refitDisplayResult);
+    })();
+  </script>
+</body>
+</html>
